@@ -406,6 +406,12 @@ typedef struct {
   bool sentinel;
 } ghostty_string_s;
 
+typedef enum {
+  GHOSTTY_TEXT_DUMP_FORMAT_PLAIN,
+  GHOSTTY_TEXT_DUMP_FORMAT_VT,
+  GHOSTTY_TEXT_DUMP_FORMAT_HTML,
+} ghostty_text_dump_format_e;
+
 typedef struct {
   double tl_px_x;
   double tl_px_y;
@@ -1159,6 +1165,8 @@ GHOSTTY_API bool ghostty_surface_read_text(ghostty_surface_t,
                                               ghostty_selection_s,
                                               ghostty_text_s*);
 GHOSTTY_API void ghostty_surface_free_text(ghostty_surface_t, ghostty_text_s*);
+GHOSTTY_API ghostty_string_s ghostty_surface_read_formatted_text(ghostty_surface_t,
+                                                                    ghostty_text_dump_format_e format);
 
 #ifdef __APPLE__
 GHOSTTY_API void ghostty_surface_set_display_id(ghostty_surface_t, uint32_t);
