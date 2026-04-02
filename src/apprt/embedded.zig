@@ -1998,6 +1998,25 @@ pub const CAPI = struct {
         );
     }
 
+    /// Read the terminal screen content as formatted text.
+    /// Returns a ghostty_string_s; the caller frees it with ghostty_string_free.
+    /// Returns an empty string on invalid format or error.
+    export fn ghostty_surface_read_formatted_text(
+        ptr: *Surface,
+        format: c_int,
+    ) @import("../main_c.zig").String {
+        const String = @import("../main_c.zig").String;
+        const fmt = std.meta.intToEnum(terminal.formatter.Format, format) catch {
+            log.err("read formatted text failed: invalid format {}", .{format});
+            return String.empty;
+        };
+        const data = ptr.core_surface.textDump(fmt) catch |err| {
+            log.err("read formatted text failed err={}", .{err});
+            return String.empty;
+        };
+        return String.fromSlice(data);
+    }
+
     export fn ghostty_surface_inspector(ptr: *Surface) ?*Inspector {
         return ptr.initInspector() catch |err| {
             log.err("error initializing inspector err={}", .{err});
