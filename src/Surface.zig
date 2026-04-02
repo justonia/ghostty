@@ -2419,6 +2419,24 @@ fn queueRender(self: *Surface) !void {
     try self.renderer_thread.wakeup.notify();
 }
 
+/// Dump the current terminal screen content as formatted text. The format
+/// can be plain text, VT sequences (with ANSI styles), or HTML. This is
+/// synchronous and locks the renderer state mutex for the duration.
+/// The caller must free the returned slice with `alloc.free`.
+pub fn textDump(self: *Surface, format: terminal.formatter.Format) ![]u8 {
+    self.renderer_state.mutex.lock();
+    defer self.renderer_state.mutex.unlock();
+
+    const t = self.renderer_state.terminal;
+    const fmt = terminal.formatter.TerminalFormatter.init(t, .{ .emit = format });
+
+    var out = std.Io.Writer.Allocating.init(self.alloc);
+    errdefer out.deinit();
+    try fmt.format(&out.writer);
+
+    return out.toOwnedSlice();
+}
+
 pub fn sizeCallback(self: *Surface, size: apprt.SurfaceSize) !void {
     // Crash metadata in case we crash in here
     crash.sentry.thread_state = self.crashThreadState();
