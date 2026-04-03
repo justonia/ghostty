@@ -3718,6 +3718,26 @@ fn mouseShiftCapture(self: *const Surface, lock: bool) bool {
     };
 }
 
+/// Write raw bytes directly to the PTY without any paste encoding or
+/// bracketed paste wrapping. Use this for injecting escape sequences
+/// that must be interpreted as key input, not pasted text.
+pub fn writePty(self: *Surface, data: []const u8) void {
+    if (data.len == 0) return;
+    self.queueIo(termio.Message.writeReq(
+        self.alloc,
+        data,
+    ) catch return, .unlocked);
+}
+
+/// Returns true if the terminal has application cursor key mode (DECCKM)
+/// enabled. When active, arrow keys send SS3 sequences (\eO...) instead
+/// of CSI sequences (\e[...).
+pub fn cursorKeyMode(self: *Surface) bool {
+    self.renderer_state.mutex.lock();
+    defer self.renderer_state.mutex.unlock();
+    return self.io.terminal.modes.get(.cursor_keys);
+}
+
 /// Returns true if the mouse is currently captured by the terminal
 /// (i.e. reporting events).
 pub fn mouseCaptured(self: *Surface) bool {

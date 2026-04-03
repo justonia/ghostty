@@ -1846,6 +1846,22 @@ pub const CAPI = struct {
         surface.preeditCallback(if (len == 0) null else ptr[0..len]);
     }
 
+    /// Returns true if application cursor key mode (DECCKM) is active.
+    export fn ghostty_surface_cursor_key_mode(surface: *Surface) bool {
+        return surface.core_surface.cursorKeyMode();
+    }
+
+    /// Write raw bytes to the PTY without paste encoding or bracketed
+    /// paste wrapping. Use for escape sequences that must be interpreted
+    /// as key input.
+    export fn ghostty_surface_write_pty(
+        surface: *Surface,
+        ptr: [*]const u8,
+        len: usize,
+    ) void {
+        surface.core_surface.writePty(ptr[0..len]);
+    }
+
     /// Returns true if the surface currently has mouse capturing
     /// enabled.
     export fn ghostty_surface_mouse_captured(surface: *Surface) bool {
