@@ -1354,6 +1354,12 @@ input: RepeatableReadableIO = .{},
 /// This is primarily useful for scripts or debugging.
 @"wait-after-command": bool = false,
 
+/// If true, the child process's stderr is inherited from Trolley's own
+/// stderr instead of being connected to the PTY. This lets the hosted
+/// TUI's diagnostic output flow to the launching terminal rather than
+/// being painted over by the next redraw.
+@"stderr-passthrough": bool = false,
+
 /// The number of milliseconds of runtime below which we consider a process exit
 /// to be abnormal. This is used to show an error message when the process exits
 /// too quickly.

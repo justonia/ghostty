@@ -642,6 +642,7 @@ pub fn init(
             .working_directory = if (config.@"working-directory") |wd| wd.value() else null,
             .resources_dir = global_state.resources_dir.host(),
             .term = config.term,
+            .stderr_passthrough = config.@"stderr-passthrough",
             .rt_pre_exec_info = .init(config),
             .rt_post_fork_info = .init(config),
         });
