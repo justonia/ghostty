@@ -39,6 +39,40 @@ const SurfaceMouse = @import("surface_mouse.zig");
 
 const log = std.log.scoped(.surface);
 
+fn shouldLogKeyEncoding() bool {
+    const value = std.posix.getenv("TROLLEY_DEBUG_GLFW_INPUT") orelse return false;
+    return !(std.mem.eql(u8, value, "0") or
+        std.mem.eql(u8, value, "false") or
+        std.mem.eql(u8, value, "FALSE") or
+        std.mem.eql(u8, value, "off") or
+        std.mem.eql(u8, value, "OFF"));
+}
+
+fn logEncodedKey(
+    event: input.KeyEvent,
+    opts: input.key_encode.Options,
+    encoded: []const u8,
+) void {
+    if (!shouldLogKeyEncoding()) return;
+    std.debug.print(
+        "trolley: encode key={s} action={s} mods=0x{x} consumed=0x{x} utf8={s} unshifted=U+{X:0>4} kitty=0x{x} modify_other={} alt_esc={} cursor_app={} keypad_app={} encoded_hex={x}\n",
+        .{
+            @tagName(event.key),
+            @tagName(event.action),
+            event.mods.int(),
+            event.consumed_mods.int(),
+            if (event.utf8.len > 0) event.utf8 else "<none>",
+            event.unshifted_codepoint,
+            opts.kitty_flags.int(),
+            opts.modify_other_keys_state_2,
+            opts.alt_esc_prefix,
+            opts.cursor_key_application,
+            opts.keypad_key_application,
+            encoded,
+        },
+    );
+}
+
 // The renderer implementation to use.
 const Renderer = rendererpkg.Renderer;
 
@@ -3170,10 +3204,8 @@ fn encodeKey(
     event: input.KeyEvent,
     insp_ev: ?*inspectorpkg.KeyEvent,
 ) !?termio.Message.WriteReq {
+    const encoding_opts = self.encodeKeyOpts();
     const write_req: termio.Message.WriteReq = req: {
-        // Build our encoding options, which requires the lock.
-        const encoding_opts = self.encodeKeyOpts();
-
         // Try to write the input into a small array. This fits almost
         // every scenario. Larger situations can happen due to long
         // pre-edits.
@@ -3188,6 +3220,7 @@ fn encodeKey(
 
             // Special-case: we did nothing.
             if (written.len == 0) return null;
+            logEncodedKey(event, encoding_opts, written);
 
             break :req .{ .small = .{
                 .data = data,
@@ -3217,6 +3250,7 @@ fn encodeKey(
             event,
             encoding_opts,
         );
+        logEncodedKey(event, encoding_opts, alloc_writer.writer.buffered());
         break :req try termio.Message.WriteReq.init(
             self.alloc,
             alloc_writer.writer.buffered(),
